@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+/*
+ * Wangbill design tokens. One place for radius, shadow and brand colours.
+ * Spacing follows an 8px system: use Tailwind steps 2/4/6/8/10/12 (8–48px);
+ * step 1 (4px) only for tight text gaps.
+ */
+@theme inline {
+  --font-sans: var(--font-noto-thai), ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand: emerald-700 passes WCAG AA with white text (5.5:1); emerald-600 does not. */
+  --color-brand: #047857;
+  --color-brand-strong: #065f46;
+  --color-brand-soft: #ecfdf5;
+  --color-brand-ink: #064e3b;
+
+  /* "Due soon" only. Always paired with text, never colour alone. */
+  --color-soon: #9a3412; /* orange-800 on orange-50: 7.3:1 */
+  --color-soon-soft: #fff7ed;
+  --color-soon-line: #fed7aa;
+
+  --radius-card: 1rem; /* 16px */
+  --radius-control: 0.75rem; /* 12px */
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-overlay: 0 -8px 32px rgb(15 23 42 / 0.16);
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* ---------- Sheet (mobile) / dialog (desktop) ---------- */
+
+.sheet {
+  /* Mobile: bottom sheet */
+  margin: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 92dvh;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  transform: translateY(0);
+  opacity: 1;
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 240ms ease-out;
+}
+
+.sheet::backdrop {
+  background: rgb(15 23 42 / 0.45);
+  opacity: 1;
+  transition: opacity 240ms ease-out;
+}
+
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+  }
+  .sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 640px) {
+  .sheet {
+    margin: auto;
+    width: calc(100% - 3rem);
+    max-width: 32rem;
+    max-height: 85dvh;
+    border-radius: var(--radius-card);
+  }
+  @starting-style {
+    .sheet[open] {
+      transform: translateY(16px) scale(0.98);
+      opacity: 0;
+    }
+  }
+}
+
+/* Small confirm dialog (e.g. delete) */
+@media (min-width: 640px) {
+  .sheet.confirm {
+    max-width: 24rem;
+  }
+}
+
+/* ---------- Toast ---------- */
+
+.toast {
+  animation: toast-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  .sheet,
+  .sheet::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
