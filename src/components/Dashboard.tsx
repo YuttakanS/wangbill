@@ -4,11 +4,11 @@ import Link from "next/link";
 import { use, type ReactNode } from "react";
 import { browser } from "react-dom";
 import { formatThaiDate, todayInBangkok } from "@/lib/dates";
-import { buildCalendar } from "@/lib/ics";
 import { formatSatang } from "@/lib/money";
 import { DUE_SOON_DAYS, summarize } from "@/lib/summary";
-import type { Subscription, SubscriptionWithNext } from "@/lib/types";
+import type { SubscriptionWithNext } from "@/lib/types";
 import { useSubscriptions } from "@/lib/use-subscriptions";
+import { GoogleCalendarSync } from "./GoogleCalendarSync";
 
 const CYCLE_LABEL = { monthly: "รายเดือน", yearly: "รายปี" } as const;
 
@@ -117,30 +117,6 @@ function TotalsCard({ monthly, yearly, count }: { monthly: number; yearly: numbe
   );
 }
 
-function ExportButton({ subs }: { subs: Subscription[] }) {
-  function handleExport() {
-    const ics = buildCalendar(subs);
-    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "wangbill.ics";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  return (
-    <div>
-      <button type="button" onClick={handleExport} className="btn btn-secondary btn-md w-full">
-        เพิ่มลงปฏิทิน (.ics)
-      </button>
-      <p className="helper-raw mt-2">ใช้กับ Google Calendar / ปฏิทิน iPhone แจ้งเตือนก่อน 1 วัน</p>
-    </div>
-  );
-}
-
 function ChargeRow({ item }: { item: SubscriptionWithNext }) {
   return (
     <li>
@@ -220,7 +196,12 @@ export function Dashboard() {
       </DashboardHeader>
 
       {!next ? (
-        <EmptyState />
+        <>
+          <EmptyState />
+          <div className="mt-6 max-w-xl">
+            <GoogleCalendarSync subs={subs} />
+          </div>
+        </>
       ) : (
         <div className="mt-6 grid gap-10 lg:mt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-16">
           <aside className="space-y-6 lg:sticky lg:top-6">
@@ -231,7 +212,7 @@ export function Dashboard() {
               count={summary.items.length}
             />
             <div className="hidden lg:block">
-              <ExportButton subs={subs} />
+              <GoogleCalendarSync subs={subs} />
             </div>
           </aside>
 
@@ -250,7 +231,7 @@ export function Dashboard() {
               </>
             )}
             <div className="lg:hidden">
-              <ExportButton subs={subs} />
+              <GoogleCalendarSync subs={subs} />
             </div>
           </section>
         </div>
