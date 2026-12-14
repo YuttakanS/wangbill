@@ -1,10 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Thai } from "next/font/google";
+import { Archivo_Black, Noto_Sans_Thai, Space_Mono, Work_Sans } from "next/font/google";
 import "./globals.css";
 
+const archivoBlack = Archivo_Black({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-archivo-black",
+  display: "swap",
+});
+
+const workSans = Work_Sans({
+  subsets: ["latin"],
+  variable: "--font-work-sans",
+  display: "swap",
+});
+
+const spaceMono = Space_Mono({
+  weight: ["400", "700"],
+  subsets: ["latin"],
+  variable: "--font-space-mono",
+  display: "swap",
+});
+
 const notoSansThai = Noto_Sans_Thai({
-  variable: "--font-noto-thai",
   subsets: ["thai", "latin"],
+  variable: "--font-noto-thai",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -16,13 +37,16 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#047857",
+  themeColor: "#000000",
 };
 
 export default function RootLayout({ children, modal }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${notoSansThai.variable} h-full antialiased`}>
-      <body className="min-h-full bg-slate-50 text-slate-900">
+    <html
+      lang="th"
+      className={`${archivoBlack.variable} ${workSans.variable} ${spaceMono.variable} ${notoSansThai.variable} h-full`}
+    >
+      <body className="min-h-full bg-white font-sans text-base leading-[1.6] text-black">
         {children}
         {modal}
       </body>

@@ -1,4 +1,3 @@
-import { createSubscriptionAction } from "@/app/actions";
 import { Sheet } from "@/components/Sheet";
 import { SubscriptionForm } from "@/components/SubscriptionForm";
 
@@ -6,7 +5,7 @@ import { SubscriptionForm } from "@/components/SubscriptionForm";
 export default function NewSubscriptionSheet() {
   return (
     <Sheet title="เพิ่มรายการสมาชิก">
-      <SubscriptionForm action={createSubscriptionAction} submitLabel="บันทึก" />
+      <SubscriptionForm />
     </Sheet>
   );
 }

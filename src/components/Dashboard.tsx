@@ -1,18 +1,18 @@
+"use client";
+
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { listSubscriptions } from "@/lib/data/subscriptions";
+import { use, type ReactNode } from "react";
+import { browser } from "react-dom";
 import { formatThaiDate, todayInBangkok } from "@/lib/dates";
+import { buildCalendar } from "@/lib/ics";
 import { formatSatang } from "@/lib/money";
 import { DUE_SOON_DAYS, summarize } from "@/lib/summary";
-import { requireUser } from "@/lib/supabase/server";
-import type { SubscriptionWithNext } from "@/lib/types";
-import { AccountMenu } from "./AccountMenu";
-import { ServiceAvatar } from "./ServiceAvatar";
+import type { Subscription, SubscriptionWithNext } from "@/lib/types";
+import { useSubscriptions } from "@/lib/use-subscriptions";
 
 const CYCLE_LABEL = { monthly: "รายเดือน", yearly: "รายปี" } as const;
 
 export const CONTAINER = "mx-auto w-full max-w-[1100px] px-4 sm:px-6 lg:px-8";
-const CARD = "rounded-card bg-white shadow-card ring-1 ring-slate-200/70";
 
 function dueLabel(days: number): string {
   if (days === 0) return "วันนี้";
@@ -22,44 +22,29 @@ function dueLabel(days: number): string {
 
 const isSoon = (item: SubscriptionWithNext) => item.daysUntil < DUE_SOON_DAYS;
 
-/** Orange is reserved for "due soon" and always carries text. */
+/** Orange warning status chip reserved for "due soon" and always paired with text. */
 function SoonBadge({ days }: { days: number }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-soon-soft px-2 py-0.5 text-xs font-semibold text-soon ring-1 ring-soon-line">
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
-      ใกล้ครบกำหนด · {dueLabel(days)}
-    </span>
-  );
-}
-
-function PlusIcon({ className = "size-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 20 20" className={className} fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
-      <path d="M10 4v12M4 10h12" strokeLinecap="round" />
-    </svg>
-  );
+  return <span className="chip-status chip-status-warning">ใกล้ครบกำหนด · {dueLabel(days)}</span>;
 }
 
 export function DashboardHeader({ children }: { children?: ReactNode }) {
   return (
-    <header className="flex items-center justify-between gap-4 py-4 lg:py-6">
+    <header className="flex items-end justify-between gap-4 border-b-[5px] border-black pt-6 pb-5 lg:pt-10 lg:pb-6">
       <div className="min-w-0">
-        <h1 className="text-xl font-bold tracking-tight text-brand-ink">Wangbill</h1>
-        <p className="text-sm text-slate-500">ค่าสมาชิกของคุณ</p>
+        <h1 className="font-display text-[44px] leading-none tracking-tight text-black uppercase sm:text-[64px]">
+          Wangbill
+        </h1>
+        <p className="mt-2 font-mono text-[14px] tracking-[1px] text-black uppercase">ค่าสมาชิกของคุณ</p>
       </div>
-      <div className="flex items-center gap-2">{children}</div>
+      <div className="flex items-center gap-3">{children}</div>
     </header>
   );
 }
 
 function AddButtonDesktop() {
   return (
-    <Link
-      href="/subscriptions/new"
-      className="hidden min-h-11 items-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-white shadow-card transition-colors hover:bg-brand-strong lg:inline-flex"
-    >
-      <PlusIcon />
-      เพิ่มรายการ
+    <Link href="/subscriptions/new" className="btn btn-primary btn-md hidden lg:inline-flex">
+      + เพิ่มรายการ
     </Link>
   );
 }
@@ -69,10 +54,9 @@ function AddFab() {
     <Link
       href="/subscriptions/new"
       aria-label="เพิ่มรายการ"
-      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex h-14 items-center gap-2 rounded-full bg-brand pr-6 pl-4 font-semibold text-white shadow-[var(--shadow-overlay)] transition-transform active:scale-95 lg:hidden"
+      className="btn btn-primary btn-lg fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 lg:hidden"
     >
-      <PlusIcon className="size-6" />
-      เพิ่ม
+      + เพิ่ม
     </Link>
   );
 }
@@ -80,30 +64,29 @@ function AddFab() {
 function NextChargeCard({ item }: { item: SubscriptionWithNext }) {
   const soon = isSoon(item);
   return (
-    <section aria-labelledby="next-heading" className={`${CARD} relative p-6 transition-colors hover:bg-slate-50/60`}>
-      <h2 id="next-heading" className="flex items-center justify-between text-sm font-medium text-slate-500">
-        จะตัดเงินถัดไป
+    <section aria-labelledby="next-heading" className="card-elevated relative">
+      <h2 id="next-heading" className="flex items-baseline justify-between gap-4 border-b-[3px] border-black pb-3">
+        <span className="font-display text-[14px] text-black uppercase">จะตัดเงินถัดไป</span>
         {/* The whole card is clickable via this link's stretched hit area. */}
         <Link
           href={`/subscriptions/${item.id}/edit`}
-          className="text-sm font-medium text-brand after:absolute after:inset-0 after:rounded-card after:content-['']"
+          className="font-sans text-[14px] font-bold tracking-[1px] text-link uppercase underline underline-offset-4 after:absolute after:inset-0 after:content-['']"
         >
           แก้ไข<span className="sr-only"> {item.name}</span>
         </Link>
       </h2>
-      <div className="mt-4 flex items-center gap-4">
-        <ServiceAvatar name={item.name} size="lg" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-bold text-slate-900">{item.name}</p>
-          <p className="text-sm text-slate-500">{formatThaiDate(item.nextBillingDate)}</p>
-        </div>
+      <div className="mt-5">
+        <p className="font-display text-[32px] leading-[1.1] break-words text-black">{item.name}</p>
+        <p className="mt-2 font-mono text-[15px] text-black">{formatThaiDate(item.nextBillingDate)}</p>
       </div>
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
-        <p className="text-3xl font-bold tabular-nums text-slate-900">{formatSatang(item.priceSatang)}</p>
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+        <p className="font-display text-[40px] leading-[1.05] text-black tabular-nums sm:text-[48px]">
+          {formatSatang(item.priceSatang)}
+        </p>
         {soon ? (
           <SoonBadge days={item.daysUntil} />
         ) : (
-          <span className="text-sm font-medium text-slate-600">{dueLabel(item.daysUntil)}</span>
+          <span className="chip-status chip-status-default">{dueLabel(item.daysUntil)}</span>
         )}
       </div>
     </section>
@@ -112,42 +95,48 @@ function NextChargeCard({ item }: { item: SubscriptionWithNext }) {
 
 function TotalsCard({ monthly, yearly, count }: { monthly: number; yearly: number; count: number }) {
   return (
-    <section aria-labelledby="totals-heading" className={`${CARD} p-6`}>
-      <h2 id="totals-heading" className="text-sm font-medium text-slate-500">
+    <section aria-labelledby="totals-heading" className="card-raw">
+      <h2 id="totals-heading" className="font-display text-[14px] text-black uppercase">
         ค่าใช้จ่ายต่อเดือน
       </h2>
-      <p className="mt-2 text-4xl font-bold tracking-tight tabular-nums text-brand-ink">{formatSatang(monthly)}</p>
-      <dl className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-sm">
+      <p className="mt-3 font-display text-[40px] leading-[1.05] text-black tabular-nums sm:text-[48px]">
+        {formatSatang(monthly)}
+      </p>
+      <dl className="mt-6 grid grid-cols-2 gap-4 border-t-[3px] border-black pt-4">
         <div>
-          <dt className="text-slate-500">ต่อปี</dt>
-          <dd className="font-semibold tabular-nums text-slate-900">{formatSatang(yearly)}</dd>
+          <dt className="text-[12px] font-semibold tracking-[1px] text-content-secondary uppercase">ต่อปี</dt>
+          <dd className="mt-1 font-mono text-[15px] font-bold text-black tabular-nums">{formatSatang(yearly)}</dd>
         </div>
         <div className="text-right">
-          <dt className="text-slate-500">ทั้งหมด</dt>
-          <dd className="font-semibold tabular-nums text-slate-900">{count} รายการ</dd>
+          <dt className="text-[12px] font-semibold tracking-[1px] text-content-secondary uppercase">ทั้งหมด</dt>
+          <dd className="mt-1 font-mono text-[15px] font-bold text-black tabular-nums">{count} รายการ</dd>
         </div>
       </dl>
-      <p className="mt-2 text-xs text-slate-500">ยอดต่อเดือนรวมแพ็กเกจรายปีหาร 12 แล้ว</p>
+      <p className="helper-raw mt-4">ยอดต่อเดือนรวมแพ็กเกจรายปีหาร 12 แล้ว</p>
     </section>
   );
 }
 
-function ExportButton() {
+function ExportButton({ subs }: { subs: Subscription[] }) {
+  function handleExport() {
+    const ics = buildCalendar(subs);
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "wangbill.ics";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <div>
-      {/* Plain <a>: a file download, not a client-side navigation. */}
-      <a
-        href="/export.ics"
-        download="wangbill.ics"
-        className="flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-sm font-semibold text-brand ring-1 ring-slate-300 transition-colors hover:bg-white"
-      >
-        <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
-          <rect x="3" y="4" width="14" height="13" rx="2" />
-          <path d="M3 8h14M7 2.5v3M13 2.5v3" strokeLinecap="round" />
-        </svg>
+      <button type="button" onClick={handleExport} className="btn btn-secondary btn-md w-full">
         เพิ่มลงปฏิทิน (.ics)
-      </a>
-      <p className="mt-2 text-center text-xs text-slate-500">ใช้กับ Google Calendar / ปฏิทิน iPhone แจ้งเตือนก่อน 1 วัน</p>
+      </button>
+      <p className="helper-raw mt-2">ใช้กับ Google Calendar / ปฏิทิน iPhone แจ้งเตือนก่อน 1 วัน</p>
     </div>
   );
 }
@@ -158,24 +147,23 @@ function ChargeRow({ item }: { item: SubscriptionWithNext }) {
       <Link
         href={`/subscriptions/${item.id}/edit`}
         aria-label={`แก้ไข ${item.name}`}
-        className="flex min-h-16 items-center gap-4 px-4 py-3 transition-colors hover:bg-slate-50 active:bg-slate-100 sm:px-6"
+        className="group flex items-start justify-between gap-4 px-0 py-3 font-sans text-[16px] leading-[1.5] text-black hover:underline active:bg-black active:text-white"
       >
-        <ServiceAvatar name={item.name} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-slate-900">{item.name}</p>
-          <p className="text-sm text-slate-500">
+          <p className="truncate font-bold">{item.name}</p>
+          <p className="font-mono text-[14px]">
             {formatThaiDate(item.nextBillingDate)}
             {!isSoon(item) && <span> · {dueLabel(item.daysUntil)}</span>}
           </p>
           {isSoon(item) && (
-            <div className="mt-1">
+            <div className="mt-1.5">
               <SoonBadge days={item.daysUntil} />
             </div>
           )}
         </div>
         <div className="shrink-0 text-right">
-          <p className="font-semibold tabular-nums text-slate-900">{formatSatang(item.priceSatang)}</p>
-          <p className="text-xs text-slate-500">{CYCLE_LABEL[item.cycle]}</p>
+          <p className="font-mono text-[15px] font-bold tabular-nums">{formatSatang(item.priceSatang)}</p>
+          <p className="text-[12px] tracking-[1px] uppercase">{CYCLE_LABEL[item.cycle]}</p>
         </div>
       </Link>
     </li>
@@ -186,10 +174,14 @@ function ChargeGroup({ id, title, items }: { id: string; title: string; items: S
   if (items.length === 0) return null;
   return (
     <section aria-labelledby={id}>
-      <h3 id={id} className="mb-2 px-1 text-sm font-semibold text-slate-600">
-        {title} <span className="font-normal text-slate-500">({items.length})</span>
+      <h3
+        id={id}
+        className="flex items-baseline justify-between font-display text-[28px] leading-[1.1] text-black uppercase sm:text-[32px]"
+      >
+        <span>{title}</span>
+        <span className="font-mono text-[15px] font-normal">[{items.length}]</span>
       </h3>
-      <ul className={`${CARD} divide-y divide-slate-100 overflow-hidden`}>
+      <ul className="mt-3 divide-y-[3px] divide-black border-y-[3px] border-black bg-transparent">
         {items.map((item) => (
           <ChargeRow key={item.id} item={item} />
         ))}
@@ -200,31 +192,21 @@ function ChargeGroup({ id, title, items }: { id: string; title: string; items: S
 
 function EmptyState() {
   return (
-    <section className={`${CARD} mx-auto mt-4 max-w-md px-6 py-12 text-center`}>
-      <div aria-hidden className="mx-auto flex size-16 items-center justify-center rounded-full bg-brand-soft text-brand">
-        <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="1.75">
-          <rect x="3" y="5" width="18" height="14" rx="2" />
-          <path d="M3 10h18M7 15h4" strokeLinecap="round" />
-        </svg>
-      </div>
-      <h2 className="mt-6 text-lg font-bold text-slate-900">ยังไม่มีรายการสมาชิก</h2>
-      <p className="mt-2 text-sm text-slate-600">
+    <section className="card-elevated mt-10 max-w-xl">
+      <h2 className="font-display text-[32px] leading-[1.05] text-black sm:text-[48px]">ยังไม่มีรายการสมาชิก</h2>
+      <p className="mt-4 text-[16px] leading-[1.6] text-black">
         เพิ่ม Netflix, Spotify หรือบริการอื่น ๆ แล้วเราจะบอกว่าจะโดนตัดอะไร เมื่อไร เท่าไร
       </p>
-      <Link
-        href="/subscriptions/new"
-        className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-brand px-6 font-semibold text-white shadow-card transition-colors hover:bg-brand-strong"
-      >
-        <PlusIcon />
-        เพิ่มรายการแรก
+      <Link href="/subscriptions/new" className="btn btn-primary btn-lg mt-8">
+        + เพิ่มรายการแรก
       </Link>
     </section>
   );
 }
 
-export async function Dashboard() {
-  const { supabase, userId, email } = await requireUser();
-  const subs = await listSubscriptions(supabase, userId);
+export function Dashboard() {
+  use(browser("Subscriptions are stored in localStorage."));
+  const subs = useSubscriptions();
   const summary = summarize(subs, todayInBangkok());
 
   const [next, ...rest] = summary.items;
@@ -232,17 +214,16 @@ export async function Dashboard() {
   const later = rest.filter((i) => !isSoon(i));
 
   return (
-    <div className={`${CONTAINER} pb-28 lg:pb-12`}>
+    <div className={`${CONTAINER} pb-28 lg:pb-16`}>
       <DashboardHeader>
         <AddButtonDesktop />
-        <AccountMenu email={email} />
       </DashboardHeader>
 
       {!next ? (
         <EmptyState />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-8">
-          <aside className="space-y-4 lg:sticky lg:top-6">
+        <div className="mt-6 grid gap-10 lg:mt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-16">
+          <aside className="space-y-6 lg:sticky lg:top-6">
             <NextChargeCard item={next} />
             <TotalsCard
               monthly={summary.monthlyTotalSatang}
@@ -250,16 +231,16 @@ export async function Dashboard() {
               count={summary.items.length}
             />
             <div className="hidden lg:block">
-              <ExportButton />
+              <ExportButton subs={subs} />
             </div>
           </aside>
 
-          <section aria-labelledby="list-heading" className="space-y-6">
+          <section aria-labelledby="list-heading" className="space-y-10">
             <h2 id="list-heading" className="sr-only">
               รายการถัดจากนี้
             </h2>
             {rest.length === 0 ? (
-              <p className={`${CARD} px-6 py-8 text-center text-sm text-slate-500`}>
+              <p className="card-raw font-mono text-[15px] text-black">
                 มีรายการเดียว แสดงอยู่ในการ์ด “จะตัดเงินถัดไป”
               </p>
             ) : (
@@ -269,7 +250,7 @@ export async function Dashboard() {
               </>
             )}
             <div className="lg:hidden">
-              <ExportButton />
+              <ExportButton subs={subs} />
             </div>
           </section>
         </div>
@@ -282,22 +263,26 @@ export async function Dashboard() {
 }
 
 function Bone({ className }: { className: string }) {
-  return <div className={`animate-pulse rounded-card bg-slate-200/80 motion-reduce:animate-none ${className}`} />;
+  return (
+    <div
+      className={`animate-pulse border-[3px] border-border-disabled bg-surface-sunken motion-reduce:animate-none ${className}`}
+    />
+  );
 }
 
 export function DashboardSkeleton() {
   return (
     <div className={CONTAINER} role="status" aria-busy="true" aria-label="กำลังโหลด">
       <DashboardHeader>
-        <Bone className="size-11 rounded-full!" />
+        <Bone className="hidden h-11 w-40 lg:block" />
       </DashboardHeader>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-8">
-        <div className="space-y-4">
+      <div className="mt-6 grid gap-10 lg:mt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+        <div className="space-y-6">
+          <Bone className="h-56" />
           <Bone className="h-48" />
-          <Bone className="h-44" />
         </div>
-        <div className="space-y-2">
-          <Bone className="h-5 w-24" />
+        <div className="space-y-3">
+          <Bone className="h-8 w-40" />
           <Bone className="h-64" />
         </div>
       </div>

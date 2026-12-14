@@ -1,32 +1,39 @@
-import { notFound } from "next/navigation";
-import { deleteSubscriptionAction, updateSubscriptionAction } from "@/app/actions";
-import { getSubscription } from "@/lib/data/subscriptions";
-import { satangToBahtInput } from "@/lib/money";
-import { requireUser } from "@/lib/supabase/server";
+"use client";
+
+import { notFound, useRouter } from "next/navigation";
+import { use, useState } from "react";
+import { browser } from "react-dom";
+import { deleteSubscription } from "@/lib/storage";
+import { useSubscriptions } from "@/lib/use-subscriptions";
 import { DeleteButton } from "./DeleteButton";
 import { SubscriptionForm } from "./SubscriptionForm";
 
 /** Edit form + delete, shared by the full page and the sheet. */
-export async function EditSubscription({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const { supabase, userId } = await requireUser();
-  const sub = await getSubscription(supabase, userId, id);
-  if (!sub) notFound();
+export function EditSubscription({ params }: { params: Promise<{ id: string }> }) {
+  use(browser("Subscriptions are stored in localStorage."));
+  const { id } = use(params);
+  const router = useRouter();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const subs = useSubscriptions();
+  const sub = subs.find((item) => item.id === id) ?? null;
+
+  if (!sub) {
+    if (isDeleting) return null;
+    notFound();
+  }
 
   return (
     <div className="space-y-6">
-      <SubscriptionForm
-        action={updateSubscriptionAction.bind(null, sub.id)}
-        submitLabel="บันทึกการแก้ไข"
-        defaults={{
-          name: sub.name,
-          price: satangToBahtInput(sub.priceSatang),
-          cycle: sub.cycle,
-          firstBillingDate: sub.firstBillingDate,
-        }}
-      />
-      <div className="border-t border-slate-100 pt-6">
-        <DeleteButton action={deleteSubscriptionAction.bind(null, sub.id)} name={sub.name} />
+      <SubscriptionForm key={sub.id} subscription={sub} />
+      <div className="border-t-[3px] border-black pt-6">
+        <DeleteButton
+          name={sub.name}
+          onDelete={() => {
+            setIsDeleting(true);
+            deleteSubscription(sub.id);
+            router.replace("/?deleted=1");
+          }}
+        />
       </div>
     </div>
   );
@@ -37,8 +44,8 @@ export function EditSubscriptionSkeleton() {
     <div className="space-y-6" role="status" aria-busy="true" aria-label="กำลังโหลด">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="space-y-2">
-          <div className="h-4 w-24 animate-pulse rounded bg-slate-200" />
-          <div className="h-12 animate-pulse rounded-control bg-slate-200" />
+          <div className="h-4 w-28 animate-pulse border-[3px] border-border-disabled bg-surface-sunken motion-reduce:animate-none" />
+          <div className="h-12 animate-pulse border-[3px] border-border-disabled bg-surface-sunken motion-reduce:animate-none" />
         </div>
       ))}
     </div>
