@@ -41,10 +41,7 @@ export function Toast() {
       className="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex justify-center px-4 lg:bottom-8"
     >
       {message && (
-        <p className="toast flex items-center gap-2 rounded-full bg-slate-900 px-6 py-3 text-sm font-medium text-white shadow-[var(--shadow-overlay)]">
-          <svg viewBox="0 0 20 20" className="size-5 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        <p className="toast border-[3px] border-white bg-black px-6 py-3 font-mono text-[15px] font-bold text-white uppercase outline-[3px] outline-black">
           {message}
         </p>
       )}

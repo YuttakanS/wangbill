@@ -1,63 +1,363 @@
 @import "tailwindcss";
 
 /*
- * Wangbill design tokens. One place for radius, shadow and brand colours.
- * Spacing follows an 8px system: use Tailwind steps 2/4/6/8/10/12 (8–48px);
- * step 1 (4px) only for tight text gaps.
+ * RawBlock Design System tokens & primitives (design.md).
+ * Brutalist anti-design: 0px radius (except circular radios), 0 shadows,
+ * thick 3px/5px solid black borders, full black/white inversions.
  */
 @theme inline {
-  --font-sans: var(--font-noto-thai), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo-black), var(--font-noto-thai), sans-serif;
+  --font-sans: var(--font-work-sans), var(--font-noto-thai), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), var(--font-noto-thai), ui-monospace, monospace;
 
-  /* Brand: emerald-700 passes WCAG AA with white text (5.5:1); emerald-600 does not. */
-  --color-brand: #047857;
-  --color-brand-strong: #065f46;
-  --color-brand-soft: #ecfdf5;
-  --color-brand-ink: #064e3b;
+  --color-black: #000000;
+  --color-white: #ffffff;
+  --color-link: #0000ff;
+  --color-success: #008000;
+  --color-warning: #ffa500;
+  --color-error: #ff0000;
+  --color-info: #0000ff;
 
-  /* "Due soon" only. Always paired with text, never colour alone. */
-  --color-soon: #9a3412; /* orange-800 on orange-50: 7.3:1 */
-  --color-soon-soft: #fff7ed;
-  --color-soon-line: #fed7aa;
-
-  --radius-card: 1rem; /* 16px */
-  --radius-control: 0.75rem; /* 12px */
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
-  --shadow-overlay: 0 -8px 32px rgb(15 23 42 / 0.16);
+  --color-surface-sunken: #f0f0f0;
+  --color-surface-sunken-hover: #e8e8e8;
+  --color-surface-disabled: #f5f5f5;
+  --color-border-disabled: #cccccc;
+  --color-content-secondary: #4d4d4d;
+  --color-content-tertiary: #767676;
 }
 
 html:has(dialog[open]) {
   overflow: hidden;
 }
 
+@layer components {
+  /* Archivo Black has native 400 weight; font-synthesis-weight: none avoids faux-bold on Latin while Thai fallback renders at true 900 Black. */
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-synthesis-weight: none;
+  }
+
+  /* ---------- Buttons ---------- */
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0;
+    box-shadow: none;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+
+  .btn:focus-visible,
+  .btn-ghost:focus-visible {
+    outline: 3px solid #000000;
+    outline-offset: 2px;
+  }
+
+  .btn-sm {
+    min-height: 32px;
+    padding: 6px 16px;
+    font-size: 12px;
+  }
+
+  .btn-md {
+    min-height: 44px;
+    padding: 10px 24px;
+    font-size: 14px;
+  }
+
+  .btn-lg {
+    min-height: 56px;
+    padding: 16px 40px;
+    font-size: 18px;
+  }
+
+  .btn-primary {
+    background-color: #000000;
+    color: #ffffff;
+    border: 3px solid #000000;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: #ffffff;
+    color: #000000;
+  }
+
+  .btn-primary:active:not(:disabled) {
+    background-color: #000000;
+    color: #ffffff;
+    border-width: 5px;
+  }
+
+  .btn-secondary {
+    background-color: #ffffff;
+    color: #000000;
+    border: 3px solid #000000;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: #000000;
+    color: #ffffff;
+  }
+
+  .btn-secondary:active:not(:disabled) {
+    background-color: #000000;
+    color: #ffffff;
+    border-width: 5px;
+  }
+
+  .btn-destructive {
+    background-color: #ff0000;
+    color: #ffffff;
+    border: 3px solid #000000;
+  }
+
+  .btn-destructive:hover:not(:disabled) {
+    background-color: #000000;
+    color: #ff0000;
+  }
+
+  .btn-destructive:active:not(:disabled) {
+    background-color: #000000;
+    color: #ff0000;
+    border-width: 5px;
+  }
+
+  .btn-sm:active:not(:disabled) {
+    padding: 4px 14px;
+  }
+
+  .btn-md:active:not(:disabled) {
+    padding: 8px 22px;
+  }
+
+  .btn-lg:active:not(:disabled) {
+    padding: 14px 38px;
+  }
+
+  .btn-primary:disabled,
+  .btn-secondary:disabled,
+  .btn-destructive:disabled {
+    background-color: #f0f0f0;
+    color: #767676;
+    border: 3px solid #cccccc;
+    cursor: not-allowed;
+  }
+
+  .btn-ghost {
+    background-color: transparent;
+    color: #000000;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 2px;
+    cursor: pointer;
+  }
+
+  .btn-ghost:hover {
+    color: #0000ff;
+  }
+
+  /* ---------- Cards ---------- */
+
+  .card-raw {
+    background-color: #ffffff;
+    border: 3px solid #000000;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 24px;
+  }
+
+  .card-elevated {
+    background-color: #ffffff;
+    border: 5px solid #000000;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 24px;
+  }
+
+  /* ---------- Inputs, Labels & Helper Text ---------- */
+
+  .label-raw {
+    display: block;
+    margin-bottom: 4px;
+    color: #000000;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-synthesis-weight: none;
+    font-size: 14px;
+    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .input-raw {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    background-color: #f0f0f0;
+    color: #000000;
+    border: 3px solid #000000;
+    border-radius: 0;
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    line-height: 1.5;
+    outline: none;
+    box-shadow: none;
+  }
+
+  .input-raw:hover:not(:disabled):not(:focus) {
+    background-color: #e8e8e8;
+  }
+
+  .input-raw:focus {
+    border-width: 5px;
+    border-color: #000000;
+    padding: 8px 10px;
+    outline: none;
+  }
+
+  .input-raw[aria-invalid="true"] {
+    border-color: #ff0000;
+  }
+
+  .input-raw[aria-invalid="true"]:focus {
+    border-width: 5px;
+    border-color: #ff0000;
+    padding: 8px 10px;
+  }
+
+  .input-raw:disabled {
+    border: 3px solid #cccccc;
+    background-color: #f5f5f5;
+    color: #767676;
+    cursor: not-allowed;
+  }
+
+  .helper-raw {
+    margin-top: 4px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.4;
+    color: #4d4d4d;
+  }
+
+  .error-raw {
+    margin-top: 4px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.4;
+    color: #ff0000;
+    font-weight: 600;
+  }
+
+  /* ---------- Radio Buttons (the single circular exception to 0px radius) ---------- */
+
+  .radio-raw {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    border: 3px solid #000000;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    display: grid;
+    place-content: center;
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .radio-raw::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background-color: transparent;
+  }
+
+  .radio-raw:checked::before {
+    background-color: #000000;
+  }
+
+  .radio-raw:focus-visible {
+    outline: 2px solid #000000;
+    outline-offset: 0;
+  }
+
+  .radio-raw:disabled {
+    border-color: #cccccc;
+    background-color: #f5f5f5;
+    cursor: not-allowed;
+  }
+
+  /* ---------- Status Chips ---------- */
+
+  .chip-status {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 0;
+    border-width: 2px;
+    border-style: solid;
+    background-color: #ffffff;
+    padding: 2px 10px;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .chip-status-active {
+    border-color: #008000;
+    color: #008000;
+  }
+
+  .chip-status-warning {
+    border-color: #ffa500;
+    color: #ffa500;
+  }
+
+  .chip-status-error {
+    border-color: #ff0000;
+    color: #ff0000;
+  }
+
+  .chip-status-default {
+    border-color: #000000;
+    color: #000000;
+  }
+}
+
 /* ---------- Sheet (mobile) / dialog (desktop) ---------- */
 
 .sheet {
-  /* Mobile: bottom sheet */
   margin: auto 0 0;
   width: 100%;
   max-width: 100%;
   max-height: 92dvh;
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
-  transform: translateY(0);
-  opacity: 1;
-  transition:
-    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 240ms ease-out;
+  border-radius: 0;
+  border-top: 5px solid #000000;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  background-color: #ffffff;
+  color: #000000;
+  box-shadow: none;
 }
 
 .sheet::backdrop {
-  background: rgb(15 23 42 / 0.45);
-  opacity: 1;
-  transition: opacity 240ms ease-out;
-}
-
-@starting-style {
-  .sheet[open] {
-    transform: translateY(100%);
-  }
-  .sheet[open]::backdrop {
-    opacity: 0;
-  }
+  background: rgb(0 0 0 / 0.75);
 }
 
 @media (min-width: 640px) {
@@ -66,37 +366,29 @@ html:has(dialog[open]) {
     width: calc(100% - 3rem);
     max-width: 32rem;
     max-height: 85dvh;
-    border-radius: var(--radius-card);
-  }
-  @starting-style {
-    .sheet[open] {
-      transform: translateY(16px) scale(0.98);
-      opacity: 0;
-    }
+    border-radius: 0;
+    border: 5px solid #000000;
   }
 }
 
-/* Small confirm dialog (e.g. delete) */
 @media (min-width: 640px) {
   .sheet.confirm {
-    max-width: 24rem;
+    max-width: 26rem;
   }
 }
 
 /* ---------- Toast ---------- */
 
 .toast {
-  animation: toast-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: toast-in 120ms linear;
 }
 
 @keyframes toast-in {
   from {
-    transform: translateY(16px);
-    opacity: 0;
+    transform: translateY(12px);
   }
   to {
     transform: translateY(0);
-    opacity: 1;
   }
 }
 

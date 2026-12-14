@@ -8,10 +8,10 @@ export const metadata: Metadata = { title: "แก้ไขรายการ ·
 // Full page (direct link or refresh). From the dashboard this opens as a sheet instead.
 export default function EditSubscriptionPage({ params }: PageProps<"/subscriptions/[id]/edit">) {
   return (
-    <main className="mx-auto w-full max-w-lg px-4 pt-4 pb-12 sm:px-6">
+    <main className="mx-auto w-full max-w-xl px-4 pt-6 pb-16 sm:px-6">
       <BackLink />
-      <h1 className="mb-6 text-2xl font-bold text-slate-900">แก้ไขรายการ</h1>
-      <div className="rounded-card bg-white p-6 shadow-card ring-1 ring-slate-200/70">
+      <h1 className="mb-6 font-display text-[32px] leading-[1.05] text-black sm:text-[48px]">แก้ไขรายการ</h1>
+      <div className="card-elevated">
         <Suspense fallback={<EditSubscriptionSkeleton />}>
           <EditSubscription params={params} />
         </Suspense>

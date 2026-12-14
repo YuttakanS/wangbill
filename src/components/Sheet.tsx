@@ -19,6 +19,9 @@ export function Sheet({ title, children }: { title: string; children: ReactNode 
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
   }, []);
 
   const close = () => router.back();
@@ -27,7 +30,7 @@ export function Sheet({ title, children }: { title: string; children: ReactNode 
     <dialog
       ref={ref}
       aria-labelledby="sheet-title"
-      className="sheet bg-white p-0 text-slate-900 shadow-[var(--shadow-overlay)]"
+      className="sheet bg-white p-0 text-black"
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -38,23 +41,20 @@ export function Sheet({ title, children }: { title: string; children: ReactNode 
       }}
     >
       <div className="flex max-h-[inherit] flex-col">
-        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 px-6 pt-2 pb-2 sm:pt-4">
-          <div aria-hidden className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-slate-300 sm:hidden" />
-          <h2 id="sheet-title" className="pt-2 text-lg font-bold">
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b-[3px] border-black px-6 py-4">
+          <h2 id="sheet-title" className="font-display text-[24px] leading-[1.1] text-black sm:text-[32px]">
             {title}
           </h2>
           <button
             type="button"
             onClick={close}
             aria-label="ปิด"
-            className="-mr-2 flex size-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
+            className="btn btn-secondary btn-sm min-h-[44px] min-w-[44px] px-3"
           >
-            <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
-            </svg>
+            ปิด
           </button>
         </div>
-        <div className="overflow-y-auto px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="overflow-y-auto px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <SheetContext.Provider value={close}>{children}</SheetContext.Provider>
         </div>
       </div>
